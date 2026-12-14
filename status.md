@@ -9,8 +9,8 @@
 | 2. 집계 | 완료 | 도구/make_dashboard.py 집계+터미널 출력, 11-01~11-24 전 날짜 실행 OK |
 | 3. HTML 생성 | 완료 | docs/index.html (약 14KB), 외부 참조 0개, 라이트·다크 화면 확인 |
 | 4. 검산 | 완료 | 도구/검산.py, 11-01~11-24 24일 × 19항목 전부 일치, 조작 검출 시험 통과 |
-| 5. git 초기화·첫 커밋 | 완료 | FirstProj/.git (main), 첫 커밋 6c15d7c, 8개 파일, 데이터/ 0개 |
-| 6. GitHub Pages 공개 | **다음 차례 · 사용자 확인 대기** | 저장소 이름·계정 확인 필요, `gh` 로그인 안 되어 있음 |
+| 5. git 초기화·첫 커밋 | 완료 | FirstProj/.git (main), 첫 커밋 4e0fa5b, 8개 파일, 데이터/ 0개, 작성자 zugracefug1 |
+| 6. GitHub Pages 공개 | **다음 차례 · 사용자가 VSCode 에서 게시** | VSCode '소스 제어 → Publish Branch → public' → 그다음 Pages(main /docs) |
 
 **진행률: 6단계 중 5단계 완료**
 
@@ -65,8 +65,14 @@ python 도구/검산.py 2026-11-24               # 19/19 일치면 종료 코드
 - `git init -b main` 을 FirstProj 안에서 실행 → 이제 FirstProj 명령은 홈 폴더 저장소가 아닌 자체 저장소를 씀
 - 커밋 전 확인: `git check-ignore` 로 데이터/·.vscode/ 제외 확인, 올라갈 파일에서 토큰·키·비밀번호·이메일 패턴 검색 → 없음
 - `git ls-files` 8개: .gitignore, CLAUDE.md, plan.md, prd.md, status.md, docs/index.html, 도구/make_dashboard.py, 도구/검산.py — 데이터/ 0개
-- 첫 커밋 6c15d7c "생산·품질 하루 현황 대시보드 첫 커밋"
-- 참고: 커밋 작성자 정보는 전역 git 설정(user.name/user.email)을 씀 → push 하면 공개됨
+- 첫 커밋 "생산·품질 하루 현황 대시보드 첫 커밋"
+
+## git 계정 설정 (2026-12-14)
+- 이 PC는 공용: 전역 .gitconfig 의 user.name/email(whrudwns…)과 ~/.git-credentials(github.com 2개)는 **사용자 것이 아님** → 건드리지 않음
+- 이 저장소에만(--local) 설정: user.name=zugracefug1, user.email=zugracefug1@gmail.com
+- 이 저장소에만 `credential.helper=` (빈 값) → 남의 저장 토큰을 쓰지 않고, push 때 VSCode 에 로그인된 사용자 계정 사용
+- push 전이라 커밋 2개 작성자를 zugracefug1 로 다시 만듦 (파일 내용 동일 확인). 새 해시 4e0fa5b, 4b1b1c8
+- Git 2.56.0 (C:\Program Files\Git) 설치·동작 확인, 설치 불필요. gh CLI 는 로그인 안 됨 → 사용하지 않음 (다시 로그인하지 않기로 함)
 
 ## 다음 할 일
-- 6단계: 저장소 이름·공개 여부 정하기, 사용자가 직접 `gh auth login`, 그다음 원격 생성·push·Pages(main /docs) 설정
+- 6단계: 사용자가 VSCode 소스 제어에서 **Publish Branch → public** 으로 게시 → remote·push 확인 → GitHub 웹 Settings → Pages 에서 main /docs 설정 → 공개 URL 확인

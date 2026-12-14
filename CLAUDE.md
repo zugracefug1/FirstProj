@@ -21,4 +21,6 @@
 
 ## 환경 메모
 - Python: 기본 `python` (3.15, pandas·openpyxl 있음)
-- git: 홈 폴더가 상위 저장소로 잡혀 있으니, git 명령은 FirstProj 안의 자체 저장소(5단계에서 init)에서만 한다.
+- git: FirstProj 자체 저장소에서만 작업한다 (홈 폴더도 상위 저장소로 잡혀 있음).
+- 공용 PC: 전역 git 설정·~/.git-credentials 는 다른 사람 것 → 수정·사용 금지. 이 저장소의 local 설정(user.name/email, 빈 credential.helper)만 쓴다.
+- GitHub 로그인은 VSCode 에 되어 있음. gh 로그인·재로그인을 시키지 않는다.
