@@ -9,10 +9,10 @@
 | 2. 집계 | 완료 | 도구/make_dashboard.py 집계+터미널 출력, 11-01~11-24 전 날짜 실행 OK |
 | 3. HTML 생성 | 완료 | docs/index.html (약 14KB), 외부 참조 0개, 라이트·다크 화면 확인 |
 | 4. 검산 | 완료 | 도구/검산.py, 11-01~11-24 24일 × 19항목 전부 일치, 조작 검출 시험 통과 |
-| 5. git 초기화·첫 커밋 | **다음 차례 · 사용자 확인 대기** | 홈 폴더가 git 저장소로 잡혀 있음 → FirstProj 에서 별도 init 필요 |
-| 6. GitHub Pages 공개 | 대기 | 저장소 이름·계정 확인 필요, `gh` 로그인 안 되어 있음 |
+| 5. git 초기화·첫 커밋 | 완료 | FirstProj/.git (main), 첫 커밋 6c15d7c, 8개 파일, 데이터/ 0개 |
+| 6. GitHub Pages 공개 | **다음 차례 · 사용자 확인 대기** | 저장소 이름·계정 확인 필요, `gh` 로그인 안 되어 있음 |
 
-**진행률: 6단계 중 4단계 완료**
+**진행률: 6단계 중 5단계 완료**
 
 ## 지금 폴더 상태
 | 경로 | 내용 | 공개 |
@@ -21,8 +21,9 @@
 | 도구/make_dashboard.py | 집계 + HTML 생성 | 저장소에 올림 |
 | 도구/검산.py | 독립 검산 | 저장소에 올림 |
 | docs/index.html | 대시보드 (2026-11-24 기준) | GitHub Pages 로 공개 |
-| 데이터/ | 원본 엑셀 5개 (읽기 전용) | **올리지 않음** (.gitignore 예정) |
-| .vscode/ | 편집기 설정 | 5단계에서 포함 여부 결정 |
+| 데이터/ | 원본 엑셀 5개 (읽기 전용) | **올리지 않음** (.gitignore) |
+| .vscode/ | 개인 편집기 설정 (git 경고 끄기 1줄) | **올리지 않음** (.gitignore) |
+| .gitignore | 데이터/, .vscode/, __pycache__/, *.pyc, ~$*.xlsx 제외 | 저장소에 올림 |
 
 ## 실행 방법
 ```
@@ -60,6 +61,12 @@ python 도구/검산.py 2026-11-24               # 19/19 일치면 종료 코드
 - 검산기 자체 시험: HTML 생산량·그래프 값·로트번호·이탈 건수를 일부러 바꾸고 외부 script 를 넣었더니 모두 불일치로 잡고 exit 1. 원본으로 다시 생성하면 19/19
 - 최종 docs/index.html 은 2026-11-24 기준
 
+## 5단계 결과 (git)
+- `git init -b main` 을 FirstProj 안에서 실행 → 이제 FirstProj 명령은 홈 폴더 저장소가 아닌 자체 저장소를 씀
+- 커밋 전 확인: `git check-ignore` 로 데이터/·.vscode/ 제외 확인, 올라갈 파일에서 토큰·키·비밀번호·이메일 패턴 검색 → 없음
+- `git ls-files` 8개: .gitignore, CLAUDE.md, plan.md, prd.md, status.md, docs/index.html, 도구/make_dashboard.py, 도구/검산.py — 데이터/ 0개
+- 첫 커밋 6c15d7c "생산·품질 하루 현황 대시보드 첫 커밋"
+- 참고: 커밋 작성자 정보는 전역 git 설정(user.name/user.email)을 씀 → push 하면 공개됨
+
 ## 다음 할 일
-- 5단계: FirstProj 안에서 git init, .gitignore(데이터/, __pycache__/), `git ls-files` 로 데이터/ 빠졌는지 확인, 첫 커밋 — 사용자 확인 후
-- 6단계 준비: 저장소 이름·공개 여부 정하기, 사용자가 `gh auth login`
+- 6단계: 저장소 이름·공개 여부 정하기, 사용자가 직접 `gh auth login`, 그다음 원격 생성·push·Pages(main /docs) 설정
