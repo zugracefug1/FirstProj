@@ -1,4 +1,4 @@
-"""검산: docs/index.html 의 수치를 make_dashboard.py 와 독립적으로 다시 계산해 비교한다.
+"""검산: index.html (저장소 루트) 의 수치를 make_dashboard.py 와 독립적으로 다시 계산해 비교한다.
 
 사용법:  python 도구/make_dashboard.py 2026-11-24 && python 도구/검산.py 2026-11-24
 
@@ -16,7 +16,7 @@ from openpyxl import load_workbook
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "데이터"
-HTML = ROOT / "docs" / "index.html"
+HTML = ROOT / "index.html"
 
 
 def rows(fname, sheet=None):
@@ -225,7 +225,8 @@ def main():
     check("제외 행 수 안내", f"생산실적 {e['n_excl']}행은" in doc or e["n_excl"] == 0, True)
 
     # 6) 단일 파일 · 외부 참조 없음
-    ext = re.findall(r"https?://|<script|<link|<img|<iframe|@import|url\(", doc, re.I)
+    # 인라인 <script> 는 허용(그래프 툴팁), 외부 파일을 부르는 것은 모두 금지
+    ext = re.findall(r"https?://|<script[^>]*\bsrc\s*=|<link|<img|<iframe|@import|url\(|\bfetch\(|XMLHttpRequest|\bimport\(", doc, re.I)
     check("외부 참조", ext, [])
 
     print(f"[검산 {D}] {n}개 항목 중 {n - len(fails)}개 일치")

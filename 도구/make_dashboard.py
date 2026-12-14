@@ -1,6 +1,6 @@
 """생산·품질 하루 현황 대시보드 생성기.
 
-사용법:  python 도구/make_dashboard.py 2026-11-24
+사용법:  python 도구/make_dashboard.py 2026-11-24   → index.html (저장소 루트)
 
 데이터/ 는 읽기만 한다. 지표 정의와 이상값 규칙은 prd.md 5·6장을 따른다.
 """
@@ -13,7 +13,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "데이터"
-OUT = ROOT / "docs" / "index.html"
+OUT = ROOT / "index.html"  # GitHub Pages: main 브랜치 / (루트)
 
 F_PROD = DATA / "생산실적_2026-11.xlsx"
 F_QUAL = DATA / "품질검사_2026-11.xlsx"
@@ -256,6 +256,73 @@ tr.check td{background:var(--warn-bg)}
 .tag.na{border:1px solid var(--ink2);color:var(--ink2)}
 .none{color:var(--ink2)}
 footer{margin-top:32px;color:var(--ink2);font-size:12px}
+/* 그래프 인터랙션: 마우스·키보드로 막대를 고르면 강조 + 카드형 툴팁 */
+.bar{cursor:pointer;outline:none}
+.bar .hit{fill-opacity:0;transition:fill-opacity .12s}
+.bar .mkg{transition:opacity .12s}
+svg.has-hi .bar:not(.hi) .mkg{opacity:.35}
+.bar.hi .hit{fill:var(--grid);fill-opacity:.55}
+.bar:focus-visible .hit{fill:var(--grid);fill-opacity:.55;stroke:var(--series);stroke-width:2}
+#tip{position:fixed;z-index:10;display:none;pointer-events:none;max-width:280px;padding:10px 12px;
+background:var(--surface);color:var(--ink);border:1px solid var(--ring);border-radius:8px;
+box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:12px;line-height:1.45}
+#tip .t-k{color:var(--ink2)}
+#tip .t-v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin:1px 0 2px}
+#tip .t-s{font-weight:600;margin-bottom:4px}#tip .t-s.bad{color:var(--crit)}
+#tip .t-d{color:var(--ink2);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.bar .hit,.bar .mkg{transition:none}}
+"""
+
+# 인라인 스크립트: 외부 파일 없음. 값은 모두 data-* 속성(파이썬 계산값)에서 읽고 textContent 로만 넣는다.
+JS = r"""
+(function () {
+  var tip = document.getElementById('tip');
+  var bars = Array.prototype.slice.call(document.querySelectorAll('svg .bar'));
+  if (!tip || !bars.length) return;
+  // JS 가 켜져 있으면 브라우저 기본 툴팁(<title>)은 지우고 카드형 툴팁을 쓴다
+  bars.forEach(function (g) { var t = g.querySelector('title'); if (t) t.remove(); });
+
+  function el(cls, text) { var d = document.createElement('div'); d.className = cls; d.textContent = text; return d; }
+  function clear() {
+    document.querySelectorAll('.bar.hi').forEach(function (g) { g.classList.remove('hi'); });
+    document.querySelectorAll('svg.has-hi').forEach(function (s) { s.classList.remove('has-hi'); });
+  }
+  function place(x, y) {
+    var r = tip.getBoundingClientRect(), l = x + 14, t = y + 14;
+    if (l + r.width > window.innerWidth - 8) l = x - r.width - 14;
+    if (t + r.height > window.innerHeight - 8) t = y - r.height - 14;
+    tip.style.left = Math.max(8, l) + 'px';
+    tip.style.top = Math.max(8, t) + 'px';
+  }
+  function show(g, x, y) {
+    var d = g.dataset;
+    tip.replaceChildren(
+      el('t-k', d.chart + ' · ' + d.name),
+      el('t-v', d.value),
+      el('t-s' + (g.classList.contains('bad') ? ' bad' : ''), d.state + ' · 기준 ' + d.limit + ' · 차이 ' + d.diff)
+    );
+    if (d.extra) d.extra.split('|').forEach(function (s) { tip.appendChild(el('t-d', s)); });
+    tip.style.display = 'block';
+    place(x, y);
+    clear();
+    g.classList.add('hi');
+    g.ownerSVGElement.classList.add('has-hi');
+  }
+  function hide() { tip.style.display = 'none'; clear(); }
+  function anchor(g) { var r = g.querySelector('.mk').getBoundingClientRect(); return [r.right, r.top]; }
+
+  bars.forEach(function (g) {
+    g.addEventListener('pointerenter', function (e) { show(g, e.clientX, e.clientY); });
+    g.addEventListener('pointermove', function (e) { place(e.clientX, e.clientY); });
+    g.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
+    g.addEventListener('focus', function () { var a = anchor(g); show(g, a[0], a[1]); });
+    g.addEventListener('blur', hide);
+    g.addEventListener('keydown', function (e) { if (e.key === 'Escape') { hide(); g.blur(); } });
+  });
+  // 터치: 막대 밖을 누르면 닫힘. 스크롤하면 닫힘
+  document.addEventListener('pointerdown', function (e) { if (!e.target.closest || !e.target.closest('.bar')) hide(); });
+  window.addEventListener('scroll', hide, { passive: true });
+})();
 """
 
 
@@ -264,8 +331,12 @@ def esc(v):
     return html.escape("" if v is None or (isinstance(v, float) and pd.isna(v)) else str(v))
 
 
-def bar_chart(title, sub, rows, limit, limit_label, is_bad, nd, unit):
-    """가로 막대 그래프 (인라인 SVG). rows=[(라인, 값 또는 None)]. 축은 0부터."""
+def bar_chart(title, sub, rows, limit, limit_label, is_bad, nd, unit, details=None, bad_word="이탈"):
+    """가로 막대 그래프 (인라인 SVG). rows=[(라인, 값 또는 None)]. 축은 0부터.
+
+    details={라인: [툴팁 보조 줄, ...]} — 툴팁 숫자는 모두 여기(파이썬)에서 만든다. JS 는 보여 주기만 한다.
+    """
+    details = details or {}
     W, top, rowh, left, right = 480, 26, 44, 78, 120
     H = top + rowh * len(rows) + 26
     vals = [v for _, v in rows if v is not None]
@@ -287,26 +358,36 @@ def bar_chart(title, sub, rows, limit, limit_label, is_bad, nd, unit):
     for i, (name, v) in enumerate(rows):
         y = top + i * rowh
         cy = y + rowh / 2 - 4
-        o.append(f'<text x="{left - 10}" y="{cy + 4:.1f}" font-size="13" fill="var(--ink)" text-anchor="end">{esc(name)}</text>')
+        name_label = (f'<text x="{left - 10}" y="{cy + 4:.1f}" font-size="13" fill="var(--ink)" '
+                      f'text-anchor="end" pointer-events="none">{esc(name)}</text>')
         if v is None:
+            o.append(name_label)
             o.append(f'<text x="{left + 8}" y="{cy + 4:.1f}" font-size="12" fill="var(--ink2)">집계 대상 없음</text>')
             continue
         bad = is_bad(v)
         w = max(x(v) - left, 0)
         r = min(4, w / 2)
         bh = 18
-        tip = f"{name} {v:.{nd}f}{unit} (기준 {limit_label})"
-        # 오른쪽 끝만 둥글게: 사각형 + 둥근 사각형 겹치기
-        o.append(f'<g><title>{esc(tip)}</title>'
-                 f'<rect x="{left}" y="{cy - bh / 2:.1f}" width="{max(w - r, 0):.1f}" height="{bh}" fill="var(--series)"/>'
-                 f'<rect x="{left + max(w - 2 * r, 0):.1f}" y="{cy - bh / 2:.1f}" width="{min(2 * r, w):.1f}" height="{bh}" rx="{r:.1f}" fill="var(--series)"/>'
-                 f'<rect x="{left}" y="{y:.1f}" width="{W - left}" height="{rowh}" fill="transparent"/></g>')
+        diff = v - limit
+        state = f"⚠ {bad_word}" if bad else "기준 충족"
+        tip = f"{name} {v:.{nd}f}{unit} (기준 {limit_label}, 차이 {diff:+.{nd}f}%p, {state})"
+        extra = "|".join(details.get(name, []))
+        # 한 막대 = 한 그룹. 그룹 전체(행 높이 투명 사각형 포함)가 마우스·키보드 대상
+        # <title> 은 JS 가 꺼져 있을 때의 기본 툴팁 (JS 가 켜지면 지우고 카드형 툴팁으로 바꿈)
+        o.append(f'<g class="bar{' bad' if bad else ''}" tabindex="0" role="img" aria-label="{esc(tip)}" '
+                 f'data-name="{esc(name)}" data-chart="{esc(title)}" data-value="{v:.{nd}f}{unit}" '
+                 f'data-limit="{esc(limit_label)}" data-diff="{diff:+.{nd}f}%p" data-state="{esc(state)}" '
+                 f'data-extra="{esc(extra)}"><title>{esc(tip)}</title>'
+                 f'<rect class="hit" x="0" y="{y:.1f}" width="{W}" height="{rowh}" fill="transparent"/>'
+                 f'<g class="mkg"><rect class="mk" x="{left}" y="{cy - bh / 2:.1f}" width="{max(w - r, 0):.1f}" height="{bh}" fill="var(--series)"/>'
+                 f'<rect class="mk" x="{left + max(w - 2 * r, 0):.1f}" y="{cy - bh / 2:.1f}" width="{min(2 * r, w):.1f}" height="{bh}" rx="{r:.1f}" fill="var(--series)"/></g></g>')
+        o.append(name_label)  # 강조 배경 위에 오도록 막대 그룹 뒤에 그림
         # 값 라벨은 기준선과 겹치지 않도록 오른쪽 고정 열에 둔다
         lab = f"{v:.{nd}f}{unit}"
         lx = W - right + 14
-        o.append(f'<text x="{lx}" y="{cy + 4:.1f}" font-size="13" font-weight="600" fill="var(--ink)">{lab}</text>')
+        o.append(f'<text x="{lx}" y="{cy + 4:.1f}" font-size="13" font-weight="600" fill="var(--ink)" pointer-events="none">{lab}</text>')
         if bad:
-            o.append(f'<text x="{lx + 50}" y="{cy + 4:.1f}" font-size="12" font-weight="700" fill="var(--crit)">⚠ 이탈</text>')
+            o.append(f'<text x="{lx + 50}" y="{cy + 4:.1f}" font-size="12" font-weight="700" fill="var(--crit)" pointer-events="none">⚠ 이탈</text>')
     # 기준선
     o.append(f'<line x1="{x(limit):.1f}" y1="{top - 10}" x2="{x(limit):.1f}" y2="{H - 22}" stroke="var(--crit)" stroke-width="2" stroke-dasharray="5 4"/>')
     o.append(f'<text x="{x(limit):.1f}" y="{top - 13}" font-size="11" fill="var(--ink2)" text-anchor="middle">기준 {esc(limit_label)}</text>')
@@ -368,13 +449,19 @@ def render_html(r, std):
     tgt, lim = one("목표달성률(%)"), one("불량률관리한계(%)")
     charts = []
     if tgt is not None:
+        det = {n: [f"생산 {s['생산량']:,.2f}톤 / 계획 {s['계획량']:,.2f}톤",
+                   f"집계 로트 {s['로트수']}개" + (f" (확인 필요 {s['제외행']}행 제외)" if s["제외행"] else "")]
+               for n, s in lines.items()}
         charts.append(bar_chart("라인별 달성률", "생산량 ÷ 계획량, 점선 = 목표달성률",
                                 [(n, s["달성률"]) for n, s in lines.items()], tgt, f"{tgt}%",
-                                lambda v: v < tgt, 1, "%"))
+                                lambda v: v < tgt, 1, "%", det, "미달"))
     if lim is not None:
+        det2 = {n: [f"불량 {s['불량중량']:,.2f}톤 / 생산 {s['생산량']:,.2f}톤",
+                    f"검사 {s['검사수']}로트 중 합격 {s['합격수']}"]
+                for n, s in lines.items()}
         charts.append(bar_chart("라인별 불량률", "불량중량 ÷ 생산량, 점선 = 불량률 관리한계",
                                 [(n, s["불량률"]) for n, s in lines.items()], lim, f"{lim}%",
-                                lambda v: v > lim, 2, "%"))
+                                lambda v: v > lim, 2, "%", det2, "초과"))
     charts_html = f'<div class="charts">{"".join(charts)}</div>'
 
     # 관리기준 이탈
@@ -417,6 +504,7 @@ def render_html(r, std):
 <h2>라인별 현황</h2>
 {line_table}
 <h2>라인별 달성률 · 불량률</h2>
+<p class="sub" style="margin-bottom:8px">막대에 마우스를 올리거나 Tab 키로 이동하면 자세한 값이 나옵니다.</p>
 {charts_html}
 <h2>관리기준 이탈 ({len(r["이탈"])}건)</h2>
 {breach}
@@ -428,6 +516,8 @@ def render_html(r, std):
 비가동 사유 필수 = 관리기준 분 이상 · 생성: python 도구/make_dashboard.py {esc(D)}
 </footer>
 </main>
+<div id="tip" role="tooltip"></div>
+<script>{JS}</script>
 </body>
 </html>
 """
@@ -444,8 +534,7 @@ def main():
         sys.exit(f"[오류] 날짜 형식이 아닙니다: {D} (예: 2026-11-24)")
     r = aggregate(D)
     print_summary(r)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(render_html(r, r["관리기준"]), encoding="utf-8")
+    OUT.write_text(render_html(r, r["관리기준"]), encoding="utf-8", newline="\n")
     print(f"\n→ {OUT.relative_to(ROOT)} 저장")
 
 

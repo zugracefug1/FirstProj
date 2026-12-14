@@ -1,6 +1,6 @@
 # CLAUDE.md — 생산·품질 하루 현황 대시보드
 
-`python 도구/make_dashboard.py YYYY-MM-DD` → `docs/index.html` (HTML 한 장, GitHub Pages 공개)
+`python 도구/make_dashboard.py YYYY-MM-DD` → 루트 `index.html` (HTML 한 장, GitHub Pages 공개: main 브랜치 / 루트)
 
 ## 작업 순서
 - 작업을 시작하면 **prd.md · plan.md · status.md 를 먼저 읽는다.**
@@ -14,7 +14,8 @@
 - 기준·정의가 모호하면 **추측하지 말고 묻는다.**
 
 ## 공개·보안
-- 공개되는 것은 `docs/` 뿐. `데이터/` 는 `.gitignore` 로 제외.
+- 공개 결과물은 루트 `index.html` 하나. `데이터/` 는 `.gitignore` 로 제외.
+- Pages 가 루트 기준이라 저장소의 다른 파일(문서·도구)도 주소로 열릴 수 있다 → 저장소에 올리는 모든 파일은 공개된다고 보고, 비밀값·실데이터를 넣지 않는다.
 - 공개 저장소에는 **가상 데이터로 만든 결과만** 올린다.
 - 토큰·비밀번호·API 키 등 **비밀값은 어떤 파일에도 쓰지 않는다.**
 - 서버·DB·API 키를 쓰지 않는다. HTML 은 외부 링크(CDN) 없이 파일 하나로 열려야 한다.
