@@ -10,9 +10,9 @@
 | 3. HTML 생성 | 완료 | 루트 index.html (12-14 docs/ → 루트로 이동), 외부 참조 0개, 라이트·다크 확인, 그래프 툴팁·강조 추가 |
 | 4. 검산 | 완료 | 도구/검산.py, 11-01~11-24 24일 × 19항목 전부 일치, 조작 검출 시험 통과 |
 | 5. git 초기화·첫 커밋 | 완료 | FirstProj/.git (main), 첫 커밋 4e0fa5b, 8개 파일, 데이터/ 0개, 작성자 zugracefug1 |
-| 6. GitHub Pages 공개 | **공개됨 · 새 버전 push 대기** | https://zugracefug1.github.io/FirstProj/ (Pages: main / 루트). 루트 index.html 로 통일·인터랙션 커밋 → 사용자가 VSCode 에서 push |
+| 6. GitHub Pages 공개 | 완료 | https://zugracefug1.github.io/FirstProj/ (Pages: main / 루트), 공개본 = 로컬 index.html (바이트 동일) |
 
-**진행률: 6단계 모두 진행됨 — 마지막 커밋 push 와 공개 확인만 남음**
+**진행률: 6단계 모두 완료 (2026-12-14)**
 
 ## 지금 폴더 상태
 | 경로 | 내용 | 공개 |
@@ -94,6 +94,11 @@ python 도구/검산.py 2026-11-24               # 19/19 일치면 종료 코드
   - 검산.py 외부 참조 검사: 인라인 `<script>` 허용, `<script src>`·fetch·XMLHttpRequest·import() 금지로 강화
 - 확인: 11-01~11-24 24일 모두 19/19 일치, 데이터/ sha256 변경 없음. Edge 헤드리스로 hover(라이트)·키보드 포커스(다크) 화면 + JS 오류 0건 확인
 
-## 다음 할 일
-1. 사용자: VSCode 소스 제어에서 **동기화(push)**
-2. 공개 주소 다시 확인 (200, 새 index.html 과 동일, 외부 참조 0, 카드 값) → 6단계 완료 처리
+## 6단계 완료 확인 (2026-12-14)
+- push: 사용자가 VSCode 동기화 버튼으로 dcbf5c1 push → 로컬 main = origin/main
+- 터미널 push 시도 기록: gh 브라우저 로그인(device code)은 사용자 승인 후에도 완료되지 않아 중단(로그인 정보 남지 않음). Git Credential Manager 로 push 하는 명령은 Claude Code 권한 검사에서 거부 → 우회하지 않고 VSCode 버튼 사용
+- 공개 주소 확인: 공개 index.html 이 로컬 index.html 과 바이트 동일, 툴팁 스크립트 포함, 외부 참조 0개, 카드 2026-11-24 / 354.19톤 / 96.7% / 100.0% / 2.00%, 옛 /docs/ 주소는 404
+
+## 다음 할 일 (선택)
+- 새 날짜 반영: `python 도구/make_dashboard.py YYYY-MM-DD` → `python 도구/검산.py YYYY-MM-DD` 19/19 확인 → 커밋 → VSCode 에서 push
+- (원하면) 로트 상세 펼치기, 라인 연동 강조, 기준일 선택 같은 인터랙션 추가는 plan 확인 후
